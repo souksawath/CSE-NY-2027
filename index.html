@@ -1,0 +1,1073 @@
+<!DOCTYPE html>
+<html lang="lo">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ລະບົບລົງທະບຽນງານລ້ຽງປີໃໝ່ & ສຸ່ມລາງວັນ</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Noto Sans Lao -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Lao:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- Canvas Confetti -->
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    <style>
+        body {
+            font-family: 'Noto Sans Lao', sans-serif;
+            background-color: #f8fafc;
+        }
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f5f9;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 3px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+        .wheel-container {
+            position: relative;
+            width: 100%;
+            max-width: 380px;
+            aspect-ratio: 1 / 1;
+            margin: 0 auto;
+        }
+        .wheel-pointer {
+            position: absolute;
+            top: -12px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 0;
+            height: 0;
+            border-left: 16px solid transparent;
+            border-right: 16px solid transparent;
+            border-top: 28px solid #ef4444;
+            z-index: 10;
+            filter: drop-shadow(0 2px 4px rgba(0,0,0,0.3));
+        }
+        @keyframes modalPop {
+            0% { transform: scale(0.9); opacity: 0; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+        .modal-pop {
+            animation: modalPop 0.25s ease-out forwards;
+        }
+    </style>
+</head>
+<body class="text-slate-800 min-h-screen flex flex-col">
+
+    <!-- Header -->
+    <header class="bg-gradient-to-r from-indigo-700 via-purple-700 to-pink-600 text-white shadow-lg sticky top-0 z-30">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex flex-col sm:flex-row justify-between items-center gap-3">
+            <div class="flex items-center gap-3">
+                <div class="bg-white/20 p-2 rounded-xl backdrop-blur-sm">
+                    <i data-lucide="party-popper" class="w-7 h-7 text-yellow-300"></i>
+                </div>
+                <div>
+                    <h1 class="text-xl sm:text-2xl font-bold tracking-tight">ງານລ້ຽງປີໃໝ່ & ສຸ່ມລາງວັນ</h1>
+                    <p class="text-xs sm:text-sm text-indigo-100">ລະບົບເກັບກຳລາຍຊື່ພະນັກງານ ແລະ ເຊື່ອມຕໍ່ Google Sheet</p>
+                </div>
+            </div>
+            <!-- Status Badge -->
+            <div class="flex items-center gap-2 text-xs bg-white/15 px-3 py-1.5 rounded-full backdrop-blur-sm">
+                <span id="sheetStatusDot" class="w-2.5 h-2.5 rounded-full bg-yellow-400"></span>
+                <span id="sheetStatusText">ໂໝດເກັບໃນເຄື່ອງ (Local)</span>
+            </div>
+        </div>
+
+        <!-- Navigation Tabs -->
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex gap-1 sm:gap-2 overflow-x-auto pb-2 sm:pb-0">
+            <button onclick="switchTab('register')" id="tab-register" class="tab-btn px-4 py-2.5 text-sm font-medium rounded-t-xl transition-colors flex items-center gap-2 whitespace-nowrap bg-white text-indigo-700">
+                <i data-lucide="user-plus" class="w-4 h-4"></i> ລົງທະບຽນ
+            </button>
+            <button onclick="switchTab('list')" id="tab-list" class="tab-btn px-4 py-2.5 text-sm font-medium rounded-t-xl transition-colors flex items-center gap-2 whitespace-nowrap text-white/80 hover:text-white hover:bg-white/10">
+                <i data-lucide="bar-chart-3" class="w-4 h-4"></i> ລາຍຊື່ & ສະຫຼຸບຍອດ
+            </button>
+            <button onclick="switchTab('lucky')" id="tab-lucky" class="tab-btn px-4 py-2.5 text-sm font-medium rounded-t-xl transition-colors flex items-center gap-2 whitespace-nowrap text-white/80 hover:text-white hover:bg-white/10">
+                <i data-lucide="dices" class="w-4 h-4"></i> ໝູນຮັບລາງວັນ
+            </button>
+            <button onclick="switchTab('settings')" id="tab-settings" class="tab-btn px-4 py-2.5 text-sm font-medium rounded-t-xl transition-colors flex items-center gap-2 whitespace-nowrap text-white/80 hover:text-white hover:bg-white/10">
+                <i data-lucide="settings" class="w-4 h-4"></i> ຕັ້ງຄ່າ Google Sheet
+            </button>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="flex-grow max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+
+        <!-- TAB 1: REGISTER -->
+        <section id="view-register" class="view-section">
+            <div class="max-w-2xl mx-auto bg-white rounded-2xl shadow-sm border border-slate-200 p-6 sm:p-8">
+                <div class="mb-6">
+                    <h2 class="text-xl font-bold text-slate-800 flex items-center gap-2">
+                        <i data-lucide="clipboard-edit" class="w-5 h-5 text-indigo-600"></i>
+                        ແບບຟອມລົງທະບຽນເຂົ້າຮ່ວມງານ
+                    </h2>
+                    <p class="text-sm text-slate-500 mt-1">ກະລຸນາປ້ອນຂໍ້ມູນຂອງທ່ານໃຫ້ຄົບຖ້ວນເພື່ອສະດວກໃນການຈັດກຽມງານ ແລະ ສຸ່ມລາງວັນ.</p>
+                </div>
+
+                <form id="registerForm" class="space-y-5">
+                    <div>
+                        <label class="block text-sm font-medium text-slate-700 mb-1.5">ຊື່ ແລະ ນາມສະກຸນ <span class="text-red-500">*</span></label>
+                        <input type="text" id="empName" required placeholder="ຕົວຢ່າງ: ທ້າວ ສົມຊາຍ ໃຈດີ" class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none transition">
+                    </div>
+
+                    <div>
+                        <label class="block text-sm font-medium text-slate-700 mb-1.5">ພາກສ່ວນ / ພະແນກ <span class="text-red-500">*</span></label>
+                        <select id="empDept" required onchange="toggleOtherDept(this.value, 'empDeptOther')" class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none transition bg-white">
+                            <option value="">-- ເລືອກພາກສ່ວນ --</option>
+                            <option value="ຝ່າຍຫ້ອງການ-ບໍລິຫານ">ຝ່າຍຫ້ອງການ-ບໍລິຫານ</option>
+                            <option value="ຝ່າຍບັນຊີ">ຝ່າຍບັນຊີ</option>
+                            <option value="ຝ່າຍການເງິນ">ຝ່າຍການເງິນ</option>
+                            <option value="ຝ່າຍກວດສອບພາຍໃນ">ຝ່າຍກວດສອບພາຍໃນ</option>
+                            <option value="ຝ່າຍ PCD">ຝ່າຍ PCD</option>
+                            <option value="ຝ່າຍ DOM">ຝ່າຍ DOM</option>
+                            <option value="ຝ່າຍ ສິ່ງແວດລ້ອມ">ຝ່າຍ ສິ່ງແວດລ້ອມ</option>
+                            <option value="CS Carbon">CS Carbon</option>
+                            <option value="CS Cons">CS Cons</option>
+                            <option value="ອື່ນໆ">ອື່ນໆ (ລະບຸເອງ)</option>
+                        </select>
+                        <input type="text" id="empDeptOther" placeholder="ກະລຸນາພິມຊື່ພາກສ່ວນຂອງທ່ານ..." class="hidden mt-2 w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none transition">
+                    </div>
+
+                    <div>
+                        <label class="block text-sm font-medium text-slate-700 mb-2">ສະຖານະການເຂົ້າຮ່ວມ <span class="text-red-500">*</span></label>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            <label class="relative flex items-center p-4 border rounded-xl cursor-pointer hover:bg-slate-50 transition border-slate-200 has-[:checked]:border-emerald-500 has-[:checked]:bg-emerald-50">
+                                <input type="radio" name="empStatus" value="ເຂົ້າຮ່ວມໄດ້" checked class="w-4 h-4 text-emerald-600 focus:ring-emerald-500">
+                                <span class="ml-3 font-medium text-slate-800 flex items-center gap-1.5">
+                                    <i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-600"></i>
+                                    ສາມາດເຂົ້າຮ່ວມໄດ້
+                                </span>
+                            </label>
+                            <label class="relative flex items-center p-4 border rounded-xl cursor-pointer hover:bg-slate-50 transition border-slate-200 has-[:checked]:border-rose-500 has-[:checked]:bg-rose-50">
+                                <input type="radio" name="empStatus" value="ບໍ່ສາມາດເຂົ້າຮ່ວມໄດ້" class="w-4 h-4 text-rose-600 focus:ring-rose-500">
+                                <span class="ml-3 font-medium text-slate-800 flex items-center gap-1.5">
+                                    <i data-lucide="x-circle" class="w-4 h-4 text-rose-600"></i>
+                                    ບໍ່ສາມາດເຂົ້າຮ່ວມໄດ້
+                                </span>
+                            </label>
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="block text-sm font-medium text-slate-700 mb-1.5">ໝາຍເຫດ (ຖ້າມີ)</label>
+                        <textarea id="empNote" rows="2" placeholder="ຕົວຢ່າງ: ແພ້ອາຫານທະເລ, ໄປຊ້າໜ້ອຍໜຶ່ງ, ຕິດພາລະກິດ..." class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none transition"></textarea>
+                    </div>
+
+                    <button type="submit" id="submitBtn" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-semibold py-3 px-6 rounded-xl shadow-md hover:shadow-lg transition flex items-center justify-center gap-2">
+                        <i data-lucide="send" class="w-4 h-4"></i>
+                        ບັນທຶກການລົງທະບຽນ
+                    </button>
+                </form>
+            </div>
+        </section>
+
+        <!-- TAB 2: LIST & SUMMARY -->
+        <section id="view-list" class="view-section hidden space-y-6">
+            <!-- Summary Cards -->
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200 flex items-center gap-4">
+                    <div class="p-3 bg-indigo-100 text-indigo-600 rounded-xl">
+                        <i data-lucide="users" class="w-7 h-7"></i>
+                    </div>
+                    <div>
+                        <p class="text-sm text-slate-500">ລົງທະບຽນທັງໝົດ</p>
+                        <h3 class="text-2xl font-bold text-slate-800" id="totalCount">0</h3>
+                    </div>
+                </div>
+                <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200 flex items-center gap-4">
+                    <div class="p-3 bg-emerald-100 text-emerald-600 rounded-xl">
+                        <i data-lucide="user-check" class="w-7 h-7"></i>
+                    </div>
+                    <div>
+                        <p class="text-sm text-slate-500">ເຂົ້າຮ່ວມໄດ້</p>
+                        <h3 class="text-2xl font-bold text-emerald-600" id="joinCount">0</h3>
+                    </div>
+                </div>
+                <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200 flex items-center gap-4">
+                    <div class="p-3 bg-rose-100 text-rose-600 rounded-xl">
+                        <i data-lucide="user-x" class="w-7 h-7"></i>
+                    </div>
+                    <div>
+                        <p class="text-sm text-slate-500">ບໍ່ສາມາດເຂົ້າຮ່ວມໄດ້</p>
+                        <h3 class="text-2xl font-bold text-rose-600" id="notJoinCount">0</h3>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Department Summary -->
+            <div class="bg-white rounded-2xl p-6 shadow-sm border border-slate-200">
+                <h3 class="text-lg font-bold text-slate-800 mb-4 flex items-center gap-2">
+                    <i data-lucide="building-2" class="w-5 h-5 text-indigo-600"></i>
+                    ສະຫຼຸບຈຳນວນແຍກຕາມພາກສ່ວນ
+                </h3>
+                <div id="deptSummaryGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                    <!-- Populated by JS -->
+                </div>
+            </div>
+
+            <!-- Data Table -->
+            <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+                <div class="p-5 border-b border-slate-200 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
+                    <h3 class="text-lg font-bold text-slate-800 flex items-center gap-2">
+                        <i data-lucide="list" class="w-5 h-5 text-indigo-600"></i>
+                        ລາຍຊື່ພະນັກງານທັງໝົດ
+                    </h3>
+                    <div class="flex flex-wrap gap-2 w-full sm:w-auto">
+                        <input type="text" id="searchInput" oninput="renderList()" placeholder="ຄົ້ນຫາຊື່ ຫຼື ພາກສ່ວນ..." class="px-3 py-1.5 text-sm rounded-lg border border-slate-300 focus:ring-2 focus:ring-indigo-500 outline-none flex-grow sm:flex-grow-0">
+                        <button onclick="exportCSV()" class="px-3 py-1.5 text-sm bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg flex items-center gap-1.5 transition">
+                            <i data-lucide="download" class="w-4 h-4"></i> CSV
+                        </button>
+                    </div>
+                </div>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse">
+                        <thead>
+                            <tr class="bg-slate-50 text-slate-600 text-sm border-b border-slate-200">
+                                <th class="py-3 px-4 font-semibold">#</th>
+                                <th class="py-3 px-4 font-semibold">ຊື່ ແລະ ນາມສະກຸນ</th>
+                                <th class="py-3 px-4 font-semibold">ພາກສ່ວນ</th>
+                                <th class="py-3 px-4 font-semibold">ສະຖານະ</th>
+                                <th class="py-3 px-4 font-semibold">ໝາຍເຫດ</th>
+                                <th class="py-3 px-4 font-semibold text-center">ຈັດການ</th>
+                            </tr>
+                        </thead>
+                        <tbody id="empTableBody" class="divide-y divide-slate-100 text-sm">
+                            <!-- Populated by JS -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- TAB 3: LUCKY DRAW -->
+        <section id="view-lucky" class="view-section hidden">
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                <!-- Wheel Column -->
+                <div class="lg:col-span-7 bg-white rounded-2xl shadow-sm border border-slate-200 p-6 flex flex-col items-center justify-center">
+                    <div class="w-full flex justify-between items-center mb-4">
+                        <h2 class="text-xl font-bold text-slate-800 flex items-center gap-2">
+                            <i data-lucide="gift" class="w-6 h-6 text-pink-600"></i>
+                            ວົງລໍ້ສຸ່ມລາງວັນປີໃໝ່
+                        </h2>
+                        <span class="text-sm font-medium bg-indigo-50 text-indigo-700 px-3 py-1 rounded-full">
+                            ມີສິດລຸ້ນ: <span id="eligibleCount">0</span> ຄົນ
+                        </span>
+                    </div>
+
+                    <div class="wheel-container my-4">
+                        <div class="wheel-pointer"></div>
+                        <canvas id="wheelCanvas" class="w-full h-full rounded-full shadow-lg border-4 border-white"></canvas>
+                    </div>
+
+                    <!-- Prize Selector -->
+                    <div class="w-full max-w-md mt-2 mb-2 bg-slate-50 p-3 rounded-xl border border-slate-200">
+                        <label class="block text-xs font-semibold text-slate-600 mb-1.5 flex items-center gap-1.5">
+                            <i data-lucide="award" class="w-4 h-4 text-amber-500"></i>
+                            ກຳລັງໝູນຫາຜູ້ໂຊກດີສຳລັບ:
+                        </label>
+                        <div class="flex flex-col sm:flex-row gap-2">
+                            <select id="prizeSelect" onchange="toggleCustomPrize(this.value)" class="flex-1 px-3 py-2 text-sm rounded-lg border border-slate-300 bg-white focus:ring-2 focus:ring-indigo-500 outline-none">
+                                <option value="ລາງວັນທີ 1">🏆 ລາງວັນທີ 1</option>
+                                <option value="ລາງວັນທີ 2">🥈 ລາງວັນທີ 2</option>
+                                <option value="ລາງວັນທີ 3">🥉 ລາງວັນທີ 3</option>
+                                <option value="ລາງວັນຊົມເຊີຍ">🎁 ລາງວັນຊົມເຊີຍ</option>
+                                <option value="ອື່ນໆ">✏️ ລະບຸຊື່ລາງວັນເອງ...</option>
+                            </select>
+                            <input type="text" id="prizeCustomInput" placeholder="ພິມຊື່ລາງວັນ..." class="hidden flex-1 px-3 py-2 text-sm rounded-lg border border-slate-300 focus:ring-2 focus:ring-indigo-500 outline-none">
+                        </div>
+                    </div>
+
+                    <div class="flex flex-wrap gap-3 mt-4 w-full justify-center">
+                        <button id="spinBtn" onclick="spinWheel()" class="px-8 py-3.5 bg-gradient-to-r from-pink-600 to-indigo-600 hover:from-pink-700 hover:to-indigo-700 text-white font-bold rounded-full shadow-lg hover:shadow-xl transition transform active:scale-95 flex items-center gap-2 text-lg">
+                            <i data-lucide="play" class="w-5 h-5 fill-current"></i>
+                            ໝູນວົງລໍ້!
+                        </button>
+                    </div>
+
+                    <!-- Winner History -->
+                    <div class="w-full mt-6 pt-5 border-t border-slate-100">
+                        <div class="flex justify-between items-center mb-2">
+                            <h4 class="text-sm font-semibold text-slate-600">ປະຫວັດຜູ້ໂຊກດີທີ່ໄດ້ຮັບລາງວັນ:</h4>
+                            <button onclick="clearWinners()" class="text-xs text-rose-500 hover:underline">ລຶບປະຫວັດ</button>
+                        </div>
+                        <div id="winnerHistory" class="flex flex-wrap gap-2">
+                            <span class="text-xs text-slate-400">ຍັງບໍ່ມີຜູ້ໂຊກດີ</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Eligibility Checklist Column -->
+                <div class="lg:col-span-5 bg-white rounded-2xl shadow-sm border border-slate-200 p-6 flex flex-col max-h-[680px]">
+                    <h3 class="text-lg font-bold text-slate-800 mb-1 flex items-center gap-2">
+                        <i data-lucide="check-square" class="w-5 h-5 text-indigo-600"></i>
+                        ຄັດເລືອກລາຍຊື່ຜູ້ມີສິດຮັບລາງວັນ
+                    </h3>
+                    <p class="text-xs text-slate-500 mb-4">ຕິກອອກ (Uncheck) ສຳລັບລາຍຊື່ທີ່ບໍ່ເຂົ້າເງື່ອນໄຂ ເຊັ່ນ: ຜູ້ບໍລິຫານ, ພະນັກງານບໍ່ມາ, ຫຼື ຜູ້ທີ່ໄດ້ລາງວັນແລ້ວ.</p>
+
+                    <div class="flex gap-2 mb-3">
+                        <button onclick="selectOnlyJoining()" class="text-xs bg-emerald-50 text-emerald-700 hover:bg-emerald-100 px-3 py-1.5 rounded-lg font-medium transition">
+                            ເລືອກສະເພາະຜູ້ມາຮ່ວມງານ
+                        </button>
+                        <button onclick="toggleAllEligible(true)" class="text-xs bg-slate-100 text-slate-700 hover:bg-slate-200 px-3 py-1.5 rounded-lg font-medium transition">
+                            ເລືອກທັງໝົດ
+                        </button>
+                        <button onclick="toggleAllEligible(false)" class="text-xs bg-rose-50 text-rose-700 hover:bg-rose-100 px-3 py-1.5 rounded-lg font-medium transition">
+                            ເອົາອອກທັງໝົດ
+                        </button>
+                    </div>
+
+                    <div id="luckyListContainer" class="overflow-y-auto flex-grow space-y-2 pr-1">
+                        <!-- Populated by JS -->
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- TAB 4: GOOGLE SHEET SETTINGS -->
+        <section id="view-settings" class="view-section hidden">
+            <div class="max-w-3xl mx-auto space-y-6">
+                <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6 sm:p-8">
+                    <h2 class="text-xl font-bold text-slate-800 flex items-center gap-2 mb-2">
+                        <i data-lucide="sheet" class="w-6 h-6 text-emerald-600"></i>
+                        ເຊື່ອມຕໍ່ຂໍ້ມູນກັບ Google Sheet
+                    </h2>
+                    <p class="text-sm text-slate-600 mb-5">
+                        ທ່ານສາມາດນຳເອົາ URL ຂອງ Google Apps Script Web App ມາວາງໃສ່ດ້ານລຸ່ມນີ້ ເພື່ອໃຫ້ທຸກຄັ້ງທີ່ມີການລົງທະບຽນ ຂໍ້ມູນຈະຖືກສົ່ງໄປເກັບໄວ້ໃນ Google Sheet ຂອງທ່ານໂດຍອັດຕະໂນມັດ.
+                    </p>
+
+                    <div class="space-y-4">
+                        <div>
+                            <label class="block text-sm font-medium text-slate-700 mb-1.5">Google Apps Script Web App URL</label>
+                            <input type="url" id="sheetUrlInput" placeholder="https://script.google.com/macros/s/AKfycb.../exec" class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 outline-none text-sm">
+                        </div>
+                        <div class="flex flex-wrap gap-3">
+                            <button onclick="saveSheetUrl()" class="px-5 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-medium rounded-xl text-sm transition flex items-center gap-2">
+                                <i data-lucide="save" class="w-4 h-4"></i> ບັນທຶກການເຊື່ອມຕໍ່
+                            </button>
+                            <button onclick="clearSheetUrl()" class="px-5 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 font-medium rounded-xl text-sm transition">
+                                ຍົກເລີກການເຊື່ອມຕໍ່
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Instructions & Script Code -->
+                <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6 sm:p-8">
+                    <div class="flex justify-between items-center mb-3">
+                        <h3 class="text-lg font-bold text-slate-800 flex items-center gap-2">
+                            <i data-lucide="code-2" class="w-5 h-5 text-indigo-600"></i>
+                            ໂຄ້ດ Google Apps Script (ກ໋ອບປີ້ໄປວາງ)
+                        </h3>
+                        <button onclick="copyScriptCode()" class="text-xs bg-indigo-50 text-indigo-700 hover:bg-indigo-100 px-3 py-1.5 rounded-lg font-medium flex items-center gap-1.5 transition">
+                            <i data-lucide="copy" class="w-3.5 h-3.5"></i> ຄັດລອກໂຄ້ດ
+                        </button>
+                    </div>
+                    <pre id="appsScriptCode" class="bg-slate-900 text-emerald-300 p-4 rounded-xl text-xs overflow-x-auto leading-relaxed">function doPost(e) {
+  try {
+    var sheet = SpreadsheetApp.getActiveSpreadsheet().getActiveSheet();
+    var data = JSON.parse(e.postData.contents);
+    
+    // ຖ້າຍັງບໍ່ມີຫົວຕາຕະລາງ ໃຫ້ສ້າງອັດຕະໂນມັດ
+    if (sheet.getLastRow() === 0) {
+      sheet.appendRow(["ເວລາບັນທຶກ", "ຊື່ ແລະ ນາມສະກຸນ", "ພາກສ່ວນ", "ສະຖານະ", "ໝາຍເຫດ"]);
+    }
+    
+    sheet.appendRow([
+      new Date(),
+      data.name || "",
+      data.dept || "",
+      data.status || "",
+      data.note || ""
+    ]);
+    
+    return ContentService.createTextOutput(JSON.stringify({ status: "success" }))
+      .setMimeType(ContentService.MimeType.JSON);
+  } catch (err) {
+    return ContentService.createTextOutput(JSON.stringify({ status: "error", message: err.toString() }))
+      .setMimeType(ContentService.MimeType.JSON);
+  }
+}</pre>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- Edit Modal -->
+    <div id="editModal" class="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-md w-full p-6 sm:p-8 shadow-2xl modal-pop relative">
+            <div class="flex justify-between items-center mb-4">
+                <h3 class="text-lg font-bold text-slate-800 flex items-center gap-2">
+                    <i data-lucide="edit-3" class="w-5 h-5 text-indigo-600"></i>
+                    ແກ້ໄຂຂໍ້ມູນພະນັກງານ
+                </h3>
+                <button onclick="closeEditModal()" class="text-slate-400 hover:text-slate-600 p-1">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            <form id="editForm" class="space-y-4">
+                <input type="hidden" id="editEmpId">
+                <div>
+                    <label class="block text-sm font-medium text-slate-700 mb-1">ຊື່ ແລະ ນາມສະກຸນ <span class="text-red-500">*</span></label>
+                    <input type="text" id="editEmpName" required class="w-full px-3 py-2 rounded-xl border border-slate-300 focus:ring-2 focus:ring-indigo-500 outline-none text-sm">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-slate-700 mb-1">ພາກສ່ວນ <span class="text-red-500">*</span></label>
+                    <select id="editEmpDept" required onchange="toggleOtherDept(this.value, 'editEmpDeptOther')" class="w-full px-3 py-2 rounded-xl border border-slate-300 focus:ring-2 focus:ring-indigo-500 outline-none text-sm bg-white">
+                        <option value="ຝ່າຍຫ້ອງການ-ບໍລິຫານ">ຝ່າຍຫ້ອງການ-ບໍລິຫານ</option>
+                        <option value="ຝ່າຍບັນຊີ">ຝ່າຍບັນຊີ</option>
+                        <option value="ຝ່າຍການເງິນ">ຝ່າຍການເງິນ</option>
+                        <option value="ຝ່າຍກວດສອບພາຍໃນ">ຝ່າຍກວດສອບພາຍໃນ</option>
+                        <option value="ຝ່າຍ PCD">ຝ່າຍ PCD</option>
+                        <option value="ຝ່າຍ DOM">ຝ່າຍ DOM</option>
+                        <option value="ຝ່າຍ ສິ່ງແວດລ້ອມ">ຝ່າຍ ສິ່ງແວດລ້ອມ</option>
+                        <option value="CS Carbon">CS Carbon</option>
+                        <option value="CS Cons">CS Cons</option>
+                        <option value="ອື່ນໆ">ອື່ນໆ (ລະບຸເອງ)</option>
+                    </select>
+                    <input type="text" id="editEmpDeptOther" placeholder="ກະລຸນາພິມຊື່ພາກສ່ວນ..." class="hidden mt-2 w-full px-3 py-2 rounded-xl border border-slate-300 focus:ring-2 focus:ring-indigo-500 outline-none text-sm">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-slate-700 mb-1">ສະຖານະ</label>
+                    <select id="editEmpStatus" class="w-full px-3 py-2 rounded-xl border border-slate-300 focus:ring-2 focus:ring-indigo-500 outline-none text-sm bg-white">
+                        <option value="ເຂົ້າຮ່ວມໄດ້">ສາມາດເຂົ້າຮ່ວມໄດ້</option>
+                        <option value="ບໍ່ສາມາດເຂົ້າຮ່ວມໄດ້">ບໍ່ສາມາດເຂົ້າຮ່ວມໄດ້</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-slate-700 mb-1">ໝາຍເຫດ</label>
+                    <input type="text" id="editEmpNote" class="w-full px-3 py-2 rounded-xl border border-slate-300 focus:ring-2 focus:ring-indigo-500 outline-none text-sm">
+                </div>
+                <div class="flex justify-end gap-2 pt-2">
+                    <button type="button" onclick="closeEditModal()" class="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-sm font-medium transition">ຍົກເລີກ</button>
+                    <button type="submit" class="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-sm font-medium transition">ບັນທຶກການແກ້ໄຂ</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Winner Modal -->
+    <div id="winnerModal" class="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-md w-full p-8 text-center shadow-2xl modal-pop relative overflow-hidden">
+            <div class="w-20 h-20 bg-yellow-100 text-yellow-500 rounded-full flex items-center justify-center mx-auto mb-4 shadow-inner">
+                <i data-lucide="trophy" class="w-10 h-10"></i>
+            </div>
+            <p class="text-sm font-semibold text-pink-600 uppercase tracking-wider mb-1">🎉 ຂໍສະແດງຄວາມຍິນດີ! 🎉</p>
+            <div id="winnerPrizeDisplay" class="inline-block bg-amber-100 text-amber-800 text-xs font-bold px-3 py-1 rounded-full mb-2">ລາງວັນທີ 1</div>
+            <h2 id="winnerNameDisplay" class="text-2xl sm:text-3xl font-bold text-slate-800 mb-1">-</h2>
+            <p id="winnerDeptDisplay" class="text-slate-500 text-sm mb-6">-</p>
+            
+            <div class="flex flex-col sm:flex-row gap-2 justify-center">
+                <button onclick="closeWinnerModal(true)" class="px-5 py-2.5 bg-rose-50 hover:bg-rose-100 text-rose-700 font-medium rounded-xl text-sm transition">
+                    ເອົາຊື່ອອກຈາກວົງລໍ້
+                </button>
+                <button onclick="closeWinnerModal(false)" class="px-5 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white font-medium rounded-xl text-sm transition">
+                    ຕົກລົງ (ປິດ)
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Notification -->
+    <div id="toast" class="fixed bottom-5 right-5 z-50 transform translate-y-20 opacity-0 transition-all duration-300 pointer-events-none">
+        <div id="toastContent" class="bg-slate-800 text-white px-4 py-3 rounded-xl shadow-lg text-sm flex items-center gap-2">
+            <i data-lucide="info" class="w-4 h-4"></i>
+            <span id="toastMsg">ຂໍ້ຄວາມ</span>
+        </div>
+    </div>
+
+    <script>
+        // --- State & Default Mock Data ---
+        const DEFAULT_DEPTS = [
+            'ຝ່າຍຫ້ອງການ-ບໍລິຫານ', 'ຝ່າຍບັນຊີ', 'ຝ່າຍການເງິນ', 'ຝ່າຍກວດສອບພາຍໃນ',
+            'ຝ່າຍ PCD', 'ຝ່າຍ DOM', 'ຝ່າຍ ສິ່ງແວດລ້ອມ', 'CS Carbon', 'CS Cons'
+        ];
+
+        let employees = JSON.parse(localStorage.getItem('ny_party_employees')) || [
+            { id: '1', name: 'ທ້າວ ສົມຊາຍ ໃຈດີ', dept: 'ຝ່າຍຫ້ອງການ-ບໍລິຫານ', status: 'ເຂົ້າຮ່ວມໄດ້', note: '', eligible: true },
+            { id: '2', name: 'ນາງ ຄຳປຸ້ຍ ສີວິໄລ', dept: 'ຝ່າຍບັນຊີ', status: 'ເຂົ້າຮ່ວມໄດ້', note: 'ບໍ່ກິນເຜັດ', eligible: true },
+            { id: '3', name: 'ທ້າວ ບຸນມີ ແສງທອງ', dept: 'ຝ່າຍ PCD', status: 'ເຂົ້າຮ່ວມໄດ້', note: '', eligible: true },
+            { id: '4', name: 'ນາງ ມະນີວັນ ພົມມະຈັກ', dept: 'CS Carbon', status: 'ບໍ່ສາມາດເຂົ້າຮ່ວມໄດ້', note: 'ຕິດພາລະກິດຕ່າງແຂວງ', eligible: false },
+            { id: '5', name: 'ທ້າວ ວິໄລພອນ ແກ້ວມະນີ', dept: 'ຝ່າຍການເງິນ', status: 'ເຂົ້າຮ່ວມໄດ້', note: '', eligible: true }
+        ];
+        let winners = JSON.parse(localStorage.getItem('ny_party_winners')) || [];
+        let sheetUrl = localStorage.getItem('ny_party_sheet_url') || '';
+        let lastWinnerId = null;
+
+        // Wheel variables
+        const wheelColors = ['#6366f1', '#ec4899', '#10b981', '#f59e0b', '#3b82f6', '#8b5cf6', '#ef4444', '#14b8a6'];
+        let currentAngle = 0;
+        let isSpinning = false;
+
+        // --- Initialization ---
+        window.onload = function() {
+            lucide.createIcons();
+            updateSheetStatusUI();
+            if (sheetUrl) document.getElementById('sheetUrlInput').value = sheetUrl;
+            renderAll();
+        };
+
+        function saveData() {
+            localStorage.setItem('ny_party_employees', JSON.stringify(employees));
+            localStorage.setItem('ny_party_winners', JSON.stringify(winners));
+        }
+
+        function renderAll() {
+            renderSummaryAndTable();
+            renderLuckyList();
+            drawWheel();
+            renderWinnerHistory();
+            lucide.createIcons();
+        }
+
+        // --- Toast Message ---
+        function showToast(msg, type = 'success') {
+            const toast = document.getElementById('toast');
+            const content = document.getElementById('toastContent');
+            document.getElementById('toastMsg').innerText = msg;
+            
+            content.className = 'px-4 py-3 rounded-xl shadow-lg text-sm flex items-center gap-2 text-white ' + 
+                (type === 'success' ? 'bg-emerald-600' : type === 'error' ? 'bg-rose-600' : 'bg-slate-800');
+            
+            toast.classList.remove('translate-y-20', 'opacity-0');
+            setTimeout(() => {
+                toast.classList.add('translate-y-20', 'opacity-0');
+            }, 3000);
+        }
+
+        // --- Tabs ---
+        function switchTab(tabId) {
+            document.querySelectorAll('.view-section').forEach(el => el.classList.add('hidden'));
+            document.getElementById('view-' + tabId).classList.remove('hidden');
+            
+            document.querySelectorAll('.tab-btn').forEach(btn => {
+                btn.className = 'tab-btn px-4 py-2.5 text-sm font-medium rounded-t-xl transition-colors flex items-center gap-2 whitespace-nowrap text-white/80 hover:text-white hover:bg-white/10';
+            });
+            const activeBtn = document.getElementById('tab-' + tabId);
+            activeBtn.className = 'tab-btn px-4 py-2.5 text-sm font-medium rounded-t-xl transition-colors flex items-center gap-2 whitespace-nowrap bg-white text-indigo-700';
+
+            if (tabId === 'lucky') {
+                setTimeout(() => drawWheel(), 50);
+            }
+            lucide.createIcons();
+        }
+
+        // --- Form Submission ---
+        function toggleOtherDept(val, inputId) {
+            const otherInput = document.getElementById(inputId);
+            if (val === 'ອື່ນໆ') {
+                otherInput.classList.remove('hidden');
+                otherInput.required = true;
+                otherInput.focus();
+            } else {
+                otherInput.classList.add('hidden');
+                otherInput.required = false;
+                otherInput.value = '';
+            }
+        }
+
+        document.getElementById('registerForm').addEventListener('submit', async function(e) {
+            e.preventDefault();
+            const name = document.getElementById('empName').value.trim();
+            let dept = document.getElementById('empDept').value;
+            if (dept === 'ອື່ນໆ') {
+                dept = document.getElementById('empDeptOther').value.trim();
+            }
+            const status = document.querySelector('input[name="empStatus"]:checked').value;
+            const note = document.getElementById('empNote').value.trim();
+
+            if (!name || !dept) return;
+
+            const newEmp = {
+                id: Date.now().toString(),
+                name,
+                dept,
+                status,
+                note,
+                eligible: status === 'ເຂົ້າຮ່ວມໄດ້'
+            };
+
+            const btn = document.getElementById('submitBtn');
+            btn.disabled = true;
+            btn.innerText = 'ກຳລັງບັນທຶກ...';
+
+            // Save locally first
+            employees.unshift(newEmp);
+            saveData();
+
+            // Send to Google Sheet if URL is set
+            if (sheetUrl) {
+                try {
+                    await fetch(sheetUrl, {
+                        method: 'POST',
+                        mode: 'no-cors',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(newEmp)
+                    });
+                    showToast('ບັນທຶກສຳເລັດ ແລະ ສົ່ງໄປ Google Sheet ແລ້ວ!', 'success');
+                } catch (err) {
+                    console.error(err);
+                    showToast('ບັນທຶກໃນເຄື່ອງແລ້ວ (ແຕ່ສົ່ງໄປ Sheet ບໍ່ສຳເລັດ)', 'error');
+                }
+            } else {
+                showToast('ບັນທຶກລາຍຊື່ສຳເລັດ!', 'success');
+            }
+
+            this.reset();
+            toggleOtherDept('', 'empDeptOther');
+            btn.disabled = false;
+            btn.innerHTML = '<i data-lucide="send" class="w-4 h-4"></i> ບັນທຶກການລົງທະບຽນ';
+            renderAll();
+        });
+
+        // --- Summary & Table ---
+        function renderSummaryAndTable() {
+            const total = employees.length;
+            const join = employees.filter(e => e.status === 'ເຂົ້າຮ່ວມໄດ້').length;
+            const notJoin = total - join;
+
+            document.getElementById('totalCount').innerText = total;
+            document.getElementById('joinCount').innerText = join;
+            document.getElementById('notJoinCount').innerText = notJoin;
+
+            // Department counts
+            const deptMap = {};
+            employees.forEach(e => {
+                if (!deptMap[e.dept]) deptMap[e.dept] = { total: 0, join: 0 };
+                deptMap[e.dept].total++;
+                if (e.status === 'ເຂົ້າຮ່ວມໄດ້') deptMap[e.dept].join++;
+            });
+
+            const deptGrid = document.getElementById('deptSummaryGrid');
+            deptGrid.innerHTML = '';
+            Object.keys(deptMap).forEach(dept => {
+                const d = deptMap[dept];
+                deptGrid.innerHTML += `
+                    <div class="bg-slate-50 border border-slate-200 rounded-xl p-3 flex justify-between items-center">
+                        <span class="text-sm font-medium text-slate-700 truncate pr-2">${dept}</span>
+                        <div class="text-right shrink-0">
+                            <span class="text-sm font-bold text-emerald-600">${d.join}</span>
+                            <span class="text-xs text-slate-400"> / ${d.total} ຄົນ</span>
+                        </div>
+                    </div>
+                `;
+            });
+            if (Object.keys(deptMap).length === 0) {
+                deptGrid.innerHTML = '<p class="text-sm text-slate-400">ຍັງບໍ່ມີຂໍ້ມູນ</p>';
+            }
+
+            renderList();
+        }
+
+        function renderList() {
+            const query = document.getElementById('searchInput').value.toLowerCase();
+            const tbody = document.getElementById('empTableBody');
+            tbody.innerHTML = '';
+
+            const filtered = employees.filter(e => 
+                e.name.toLowerCase().includes(query) || 
+                e.dept.toLowerCase().includes(query) ||
+                e.note.toLowerCase().includes(query)
+            );
+
+            if (filtered.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="6" class="text-center py-8 text-slate-400">ບໍ່ພົບຂໍ້ມູນລາຍຊື່</td></tr>`;
+                return;
+            }
+
+            filtered.forEach((emp, idx) => {
+                const isJoin = emp.status === 'ເຂົ້າຮ່ວມໄດ້';
+                tbody.innerHTML += `
+                    <tr class="hover:bg-slate-50 transition">
+                        <td class="py-3 px-4 text-slate-500">${idx + 1}</td>
+                        <td class="py-3 px-4 font-medium text-slate-800">${emp.name}</td>
+                        <td class="py-3 px-4 text-slate-600">${emp.dept}</td>
+                        <td class="py-3 px-4">
+                            <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-medium ${isJoin ? 'bg-emerald-100 text-emerald-700' : 'bg-rose-100 text-rose-700'}">
+                                ${emp.status}
+                            </span>
+                        </td>
+                        <td class="py-3 px-4 text-slate-500">${emp.note || '-'}</td>
+                        <td class="py-3 px-4 text-center whitespace-nowrap">
+                            <button onclick="openEditModal('${emp.id}')" class="text-indigo-600 hover:bg-indigo-50 p-1.5 rounded-lg transition mr-1" title="ແກ້ໄຂ">
+                                <i data-lucide="edit-2" class="w-4 h-4"></i>
+                            </button>
+                            <button onclick="deleteEmployee('${emp.id}')" class="text-rose-500 hover:bg-rose-50 p-1.5 rounded-lg transition" title="ລຶບ">
+                                <i data-lucide="trash-2" class="w-4 h-4"></i>
+                            </button>
+                        </td>
+                    </tr>
+                `;
+            });
+            lucide.createIcons();
+        }
+
+        // --- Edit Employee ---
+        function openEditModal(id) {
+            const emp = employees.find(e => e.id === id);
+            if (!emp) return;
+
+            document.getElementById('editEmpId').value = emp.id;
+            document.getElementById('editEmpName').value = emp.name;
+            document.getElementById('editEmpStatus').value = emp.status;
+            document.getElementById('editEmpNote').value = emp.note || '';
+
+            const deptSelect = document.getElementById('editEmpDept');
+            const deptOther = document.getElementById('editEmpDeptOther');
+            if (DEFAULT_DEPTS.includes(emp.dept)) {
+                deptSelect.value = emp.dept;
+                deptOther.classList.add('hidden');
+                deptOther.required = false;
+                deptOther.value = '';
+            } else {
+                deptSelect.value = 'ອື່ນໆ';
+                deptOther.classList.remove('hidden');
+                deptOther.required = true;
+                deptOther.value = emp.dept;
+            }
+
+            const modal = document.getElementById('editModal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            lucide.createIcons();
+        }
+
+        function closeEditModal() {
+            const modal = document.getElementById('editModal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        document.getElementById('editForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            const id = document.getElementById('editEmpId').value;
+            const emp = employees.find(item => item.id === id);
+            if (!emp) return;
+
+            emp.name = document.getElementById('editEmpName').value.trim();
+            let dept = document.getElementById('editEmpDept').value;
+            if (dept === 'ອື່ນໆ') {
+                dept = document.getElementById('editEmpDeptOther').value.trim();
+            }
+            emp.dept = dept;
+            emp.status = document.getElementById('editEmpStatus').value;
+            emp.note = document.getElementById('editEmpNote').value.trim();
+
+            saveData();
+            renderAll();
+            closeEditModal();
+            showToast('ແກ້ໄຂຂໍ້ມູນສຳເລັດແລ້ວ!', 'success');
+        });
+
+        function deleteEmployee(id) {
+            employees = employees.filter(e => e.id !== id);
+            saveData();
+            renderAll();
+            showToast('ລຶບລາຍຊື່ແລ້ວ', 'info');
+        }
+
+        function exportCSV() {
+            let csv = "\uFEFFຊື່,ພາກສ່ວນ,ສະຖານະ,ໝາຍເຫດ\n";
+            employees.forEach(e => {
+                csv += `"${e.name}","${e.dept}","${e.status}","${e.note}"\n`;
+            });
+            const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'new_year_party_list.csv';
+            a.click();
+        }
+
+        // --- Lucky Draw & Checklist ---
+        function renderLuckyList() {
+            const container = document.getElementById('luckyListContainer');
+            container.innerHTML = '';
+
+            const eligibleCount = employees.filter(e => e.eligible).length;
+            document.getElementById('eligibleCount').innerText = eligibleCount;
+
+            if (employees.length === 0) {
+                container.innerHTML = '<p class="text-sm text-slate-400 text-center py-6">ຍັງບໍ່ມີລາຍຊື່ພະນັກງານ</p>';
+                return;
+            }
+
+            employees.forEach(emp => {
+                const isJoin = emp.status === 'ເຂົ້າຮ່ວມໄດ້';
+                container.innerHTML += `
+                    <label class="flex items-center justify-between p-3 rounded-xl border cursor-pointer transition ${emp.eligible ? 'bg-indigo-50/50 border-indigo-200' : 'bg-slate-50 border-slate-200 opacity-60'}">
+                        <div class="flex items-center gap-3 min-w-0">
+                            <input type="checkbox" ${emp.eligible ? 'checked' : ''} onchange="toggleEligible('${emp.id}')" class="w-4 h-4 text-indigo-600 rounded focus:ring-indigo-500">
+                            <div class="truncate">
+                                <p class="text-sm font-medium text-slate-800 truncate">${emp.name}</p>
+                                <p class="text-xs text-slate-500 truncate">${emp.dept}</p>
+                            </div>
+                        </div>
+                        <span class="text-[10px] px-2 py-0.5 rounded-full shrink-0 ml-2 ${isJoin ? 'bg-emerald-100 text-emerald-700' : 'bg-rose-100 text-rose-700'}">
+                            ${isJoin ? 'ມາຮ່ວມ' : 'ບໍ່ມາ'}
+                        </span>
+                    </label>
+                `;
+            });
+        }
+
+        function toggleEligible(id) {
+            const emp = employees.find(e => e.id === id);
+            if (emp) {
+                emp.eligible = !emp.eligible;
+                saveData();
+                renderLuckyList();
+                drawWheel();
+            }
+        }
+
+        function selectOnlyJoining() {
+            employees.forEach(e => e.eligible = (e.status === 'ເຂົ້າຮ່ວມໄດ້'));
+            saveData();
+            renderLuckyList();
+            drawWheel();
+        }
+
+        function toggleAllEligible(state) {
+            employees.forEach(e => e.eligible = state);
+            saveData();
+            renderLuckyList();
+            drawWheel();
+        }
+
+        // --- Canvas Wheel ---
+        function drawWheel() {
+            const canvas = document.getElementById('wheelCanvas');
+            if (!canvas) return;
+            const ctx = canvas.getContext('2d');
+            
+            // Handle HiDPI scaling
+            const size = 400;
+            canvas.width = size;
+            canvas.height = size;
+            const center = size / 2;
+            const radius = center - 4;
+
+            const eligibleList = employees.filter(e => e.eligible);
+            ctx.clearRect(0, 0, size, size);
+
+            if (eligibleList.length === 0) {
+                ctx.fillStyle = '#e2e8f0';
+                ctx.beginPath();
+                ctx.arc(center, center, radius, 0, 2 * Math.PI);
+                ctx.fill();
+                ctx.fillStyle = '#64748b';
+                ctx.font = 'bold 18px "Noto Sans Lao"';
+                ctx.textAlign = 'center';
+                ctx.fillText('ບໍ່ມີລາຍຊື່ທີ່ເລືອກ', center, center);
+                return;
+            }
+
+            const sliceAngle = (2 * Math.PI) / eligibleList.length;
+
+            eligibleList.forEach((emp, i) => {
+                const startAngle = currentAngle + i * sliceAngle;
+                const endAngle = startAngle + sliceAngle;
+
+                ctx.beginPath();
+                ctx.moveTo(center, center);
+                ctx.arc(center, center, radius, startAngle, endAngle);
+                ctx.closePath();
+                ctx.fillStyle = wheelColors[i % wheelColors.length];
+                ctx.fill();
+                ctx.strokeStyle = '#ffffff';
+                ctx.lineWidth = 2;
+                ctx.stroke();
+
+                // Draw Name
+                ctx.save();
+                ctx.translate(center, center);
+                ctx.rotate(startAngle + sliceAngle / 2);
+                ctx.textAlign = 'right';
+                ctx.fillStyle = '#ffffff';
+                ctx.font = eligibleList.length > 15 ? 'bold 12px "Noto Sans Lao"' : 'bold 14px "Noto Sans Lao"';
+                const displayName = emp.name.length > 16 ? emp.name.substring(0, 15) + '..' : emp.name;
+                ctx.fillText(displayName, radius - 16, 5);
+                ctx.restore();
+            });
+
+            // Center Circle
+            ctx.beginPath();
+            ctx.arc(center, center, 22, 0, 2 * Math.PI);
+            ctx.fillStyle = '#ffffff';
+            ctx.fill();
+            ctx.lineWidth = 3;
+            ctx.strokeStyle = '#6366f1';
+            ctx.stroke();
+        }
+
+        function spinWheel() {
+            const eligibleList = employees.filter(e => e.eligible);
+            if (isSpinning) return;
+            if (eligibleList.length < 1) {
+                showToast('ກະລຸນາເລືອກລາຍຊື່ຢ່າງໜ້ອຍ 1 ຄົນ!', 'error');
+                return;
+            }
+
+            isSpinning = true;
+            document.getElementById('spinBtn').disabled = true;
+
+            const spinDuration = 4500; // ms
+            const extraSpins = 5 + Math.random() * 5;
+            const totalRotation = extraSpins * 2 * Math.PI;
+            const startAngle = currentAngle;
+            const startTime = performance.now();
+
+            function animate(now) {
+                const elapsed = now - startTime;
+                const progress = Math.min(elapsed / spinDuration, 1);
+                // Ease out cubic
+                const ease = 1 - Math.pow(1 - progress, 3);
+                currentAngle = startAngle + totalRotation * ease;
+                drawWheel();
+
+                if (progress < 1) {
+                    requestAnimationFrame(animate);
+                } else {
+                    isSpinning = false;
+                    document.getElementById('spinBtn').disabled = false;
+                    determineWinner(eligibleList);
+                }
+            }
+            requestAnimationFrame(animate);
+        }
+
+        function toggleCustomPrize(val) {
+            const customInput = document.getElementById('prizeCustomInput');
+            if (val === 'ອື່ນໆ') {
+                customInput.classList.remove('hidden');
+                customInput.focus();
+            } else {
+                customInput.classList.add('hidden');
+                customInput.value = '';
+            }
+        }
+
+        function determineWinner(eligibleList) {
+            const sliceAngle = (2 * Math.PI) / eligibleList.length;
+            // Pointer is at top (-PI/2 or 270deg)
+            let normalizedAngle = (1.5 * Math.PI - (currentAngle % (2 * Math.PI))) % (2 * Math.PI);
+            if (normalizedAngle < 0) normalizedAngle += 2 * Math.PI;
+            const winnerIndex = Math.floor(normalizedAngle / sliceAngle);
+            const winner = eligibleList[winnerIndex] || eligibleList[0];
+
+            let prize = document.getElementById('prizeSelect').value;
+            if (prize === 'ອື່ນໆ') {
+                prize = document.getElementById('prizeCustomInput').value.trim() || 'ລາງວັນພິເສດ';
+            }
+
+            lastWinnerId = winner.id;
+            winners.unshift({ name: winner.name, dept: winner.dept, prize: prize });
+            saveData();
+            renderWinnerHistory();
+
+            // Show Modal & Confetti
+            document.getElementById('winnerPrizeDisplay').innerText = prize;
+            document.getElementById('winnerNameDisplay').innerText = winner.name;
+            document.getElementById('winnerDeptDisplay').innerText = winner.dept;
+            const modal = document.getElementById('winnerModal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+
+            if (typeof confetti === 'function') {
+                confetti({ particleCount: 120, spread: 80, origin: { y: 0.6 } });
+            }
+        }
+
+        function closeWinnerModal(removeFromWheel) {
+            if (removeFromWheel && lastWinnerId) {
+                const emp = employees.find(e => e.id === lastWinnerId);
+                if (emp) emp.eligible = false;
+                saveData();
+                renderLuckyList();
+                drawWheel();
+            }
+            const modal = document.getElementById('winnerModal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function renderWinnerHistory() {
+            const container = document.getElementById('winnerHistory');
+            if (winners.length === 0) {
+                container.innerHTML = '<span class="text-xs text-slate-400">ຍັງບໍ່ມີຜູ້ໂຊກດີ</span>';
+                return;
+            }
+            container.innerHTML = winners.map((w, i) => {
+                // Support old string format and new object format
+                if (typeof w === 'string') {
+                    return `<span class="text-xs bg-amber-50 text-amber-800 border border-amber-200 px-2.5 py-1 rounded-full font-medium">${i + 1}. ${w}</span>`;
+                }
+                return `<span class="text-xs bg-amber-50 text-amber-800 border border-amber-200 px-2.5 py-1 rounded-full font-medium flex items-center gap-1">
+                    <span class="font-bold text-pink-600">${w.prize}:</span> ${w.name}
+                </span>`;
+            }).join('');
+        }
+
+        function clearWinners() {
+            winners = [];
+            saveData();
+            renderWinnerHistory();
+        }
+
+        // --- Google Sheet Settings ---
+        function saveSheetUrl() {
+            const url = document.getElementById('sheetUrlInput').value.trim();
+            if (!url.startsWith('https://script.google.com/')) {
+                showToast('ກະລຸນາໃສ່ URL ຂອງ Google Apps Script ໃຫ້ຖືກຕ້ອງ', 'error');
+                return;
+            }
+            sheetUrl = url;
+            localStorage.setItem('ny_party_sheet_url', sheetUrl);
+            updateSheetStatusUI();
+            showToast('ເຊື່ອມຕໍ່ Google Sheet ສຳເລັດ!', 'success');
+        }
+
+        function clearSheetUrl() {
+            sheetUrl = '';
+            document.getElementById('sheetUrlInput').value = '';
+            localStorage.removeItem('ny_party_sheet_url');
+            updateSheetStatusUI();
+            showToast('ຍົກເລີກການເຊື່ອມຕໍ່ແລ້ວ', 'info');
+        }
+
+        function updateSheetStatusUI() {
+            const dot = document.getElementById('sheetStatusDot');
+            const text = document.getElementById('sheetStatusText');
+            if (sheetUrl) {
+                dot.className = 'w-2.5 h-2.5 rounded-full bg-emerald-400';
+                text.innerText = 'ເຊື່ອມຕໍ່ Google Sheet ແລ້ວ';
+            } else {
+                dot.className = 'w-2.5 h-2.5 rounded-full bg-yellow-400';
+                text.innerText = 'ໂໝດເກັບໃນເຄື່ອງ (Local)';
+            }
+        }
+
+        function copyScriptCode() {
+            const code = document.getElementById('appsScriptCode').innerText;
+            const textarea = document.createElement('textarea');
+            textarea.value = code;
+            document.body.appendChild(textarea);
+            textarea.select();
+            document.execCommand('copy');
+            document.body.removeChild(textarea);
+            showToast('ຄັດລອກໂຄ້ດ Apps Script ແລ້ວ!', 'success');
+        }
+    </script>
+</body>
+</html>
